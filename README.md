@@ -1,4 +1,23 @@
 # PeerBridge
+
+## Live impact counters
+
+The website's public counters are backed by Supabase. Tutor count reflects tutor records added by the owner; “students helped” counts distinct email addresses from sessions the owner marks completed. Student email addresses remain in a private table and are not exposed through the public stats API. Live counters require the Supabase schema and owner setup below.
+
+1. In the Supabase SQL Editor, run [`supabase/setup.sql`](supabase/setup.sql).
+2. In **Authentication → Users**, create the owner's email/password account.
+3. Copy that user's UUID and run this in the SQL Editor, replacing the placeholder:
+
+   ```sql
+   INSERT INTO public.peerbridge_owners (user_id)
+   VALUES ('OWNER_AUTH_USER_UUID');
+   ```
+
+4. Publish `index.html` to the website. The Supabase project URL and publishable key are configured in the page; the publishable key is intended for browser use. Never put a Supabase service-role key in the website.
+5. Open **Owner Portal** and sign in. Existing tutors in that browser's saved data are synchronized to the live count. Newly added and removed tutors update the count immediately. Mark a confirmed session completed to count that student as helped.
+
+Tutor schedules and booking requests still use browser-local storage; this change makes the impact counters shared and live, not the booking system. A student is counted once per owner, based on their email address.
+
 ```
 <!DOCTYPE html>
 <html lang="en">
