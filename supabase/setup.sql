@@ -23,12 +23,35 @@ CREATE TABLE IF NOT EXISTS public.peerbridge_tutors (
 CREATE TABLE IF NOT EXISTS public.peerbridge_helped_students (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  student_email text NOT NULL,
+  student_email text,
+  student_phone text,
   helped_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.peerbridge_helped_students
+  ALTER COLUMN student_email DROP NOT NULL;
+ALTER TABLE public.peerbridge_helped_students
+  ADD COLUMN IF NOT EXISTS student_phone text;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'peerbridge_helped_students_one_contact'
+      AND conrelid = 'public.peerbridge_helped_students'::regclass
+  ) THEN
+    ALTER TABLE public.peerbridge_helped_students
+      ADD CONSTRAINT peerbridge_helped_students_one_contact
+      CHECK ((student_email IS NOT NULL)::integer + (student_phone IS NOT NULL)::integer = 1);
+  END IF;
+END;
+$$;
+
 CREATE UNIQUE INDEX IF NOT EXISTS peerbridge_helped_students_owner_email_idx
   ON public.peerbridge_helped_students (owner_id, lower(student_email));
+CREATE UNIQUE INDEX IF NOT EXISTS peerbridge_helped_students_owner_phone_idx
+  ON public.peerbridge_helped_students (owner_id, lower(student_phone))
+  WHERE student_phone IS NOT NULL;
 
 ALTER TABLE public.peerbridge_owners ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.peerbridge_live_stats ENABLE ROW LEVEL SECURITY;
@@ -86,7 +109,10 @@ BEGIN
   UPDATE public.peerbridge_live_stats
   SET tutor_count = (SELECT count(*)::integer FROM public.peerbridge_tutors),
       students_helped = (
-        SELECT count(DISTINCT lower(student_email))::integer
+        SELECT (
+          count(DISTINCT lower(student_email)) FILTER (WHERE student_email IS NOT NULL) +
+          count(DISTINCT lower(student_phone)) FILTER (WHERE student_phone IS NOT NULL)
+        )::integer
         FROM public.peerbridge_helped_students
       )
   WHERE id = true;
@@ -127,6 +153,28 @@ $$;
 
 REVOKE ALL ON FUNCTION public.peerbridge_mark_student_helped(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.peerbridge_mark_student_helped(text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.peerbridge_mark_student_helped_by_phone(p_student_phone text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT public.peerbridge_is_owner() THEN
+    RAISE EXCEPTION 'Owner access required';
+  END IF;
+  IF p_student_phone IS NULL OR trim(p_student_phone) !~ '^\+9665[0-9]{8}$' THEN
+    RAISE EXCEPTION 'A valid Saudi mobile number in +9665XXXXXXXX format is required';
+  END IF;
+  INSERT INTO public.peerbridge_helped_students (owner_id, student_phone)
+  VALUES ((SELECT auth.uid()), trim(p_student_phone))
+  ON CONFLICT (owner_id, (lower(student_phone))) WHERE student_phone IS NOT NULL DO NOTHING;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.peerbridge_mark_student_helped_by_phone(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.peerbridge_mark_student_helped_by_phone(text) TO authenticated;
 
 DO $$
 BEGIN

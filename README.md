@@ -2,9 +2,9 @@
 
 ## Live impact counters
 
-The website's public counters are backed by Supabase. Tutor count reflects tutor records added by the owner; “students helped” counts distinct email addresses from sessions the owner marks completed. Student email addresses remain in a private table and are not exposed through the public stats API. Live counters require the Supabase schema and owner setup below.
+The website's public counters are backed by Supabase. Tutor count reflects tutor records added by the owner; “students helped” counts unique student contact details from sessions the owner marks completed. New requests use Saudi mobile numbers in `+9665XXXXXXXX` format. Existing email-based records remain private and continue to count.
 
-1. In the Supabase SQL Editor, run [`supabase/setup.sql`](supabase/setup.sql).
+1. For a new project, run [`supabase/setup.sql`](supabase/setup.sql) in the Supabase SQL Editor. For the existing PeerBridge project, run [`supabase/migrations/20261218_student_phone.sql`](supabase/migrations/20261218_student_phone.sql) there before marking phone-based requests completed.
 2. In **Authentication → Users**, create the owner's email/password account.
 3. Copy that user's UUID and run this in the SQL Editor, replacing the placeholder:
 
@@ -16,7 +16,7 @@ The website's public counters are backed by Supabase. Tutor count reflects tutor
 4. Publish `index.html` to the website. The Supabase project URL and publishable key are configured in the page; the publishable key is intended for browser use. Never put a Supabase service-role key in the website.
 5. Open **Owner Portal** and sign in. Existing tutors in that browser's saved data are synchronized to the live count. Newly added and removed tutors update the count immediately. Mark a confirmed session completed to count that student as helped.
 
-Tutor schedules and booking requests still use browser-local storage; this change makes the impact counters shared and live, not the booking system. A student is counted once per owner, based on their email address.
+Tutor schedules and booking requests still use browser-local storage; the impact counters are shared and live, but booking requests are not. A student is counted once per owner based on their phone number for new requests; previously counted email-based students remain in the total.
 
 ```
 <!DOCTYPE html>
