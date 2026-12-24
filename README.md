@@ -16,7 +16,7 @@ The website's public counters are backed by Supabase. Tutor count reflects tutor
 4. Publish `index.html` to the website. The Supabase project URL and publishable key are configured in the page; the publishable key is intended for browser use. Never put a Supabase service-role key in the website.
 5. Open **Owner Portal** and sign in. Existing tutors in that browser's saved data are synchronized to the live count. Newly added and removed tutors update the count immediately. Mark a confirmed session completed to count that student as helped.
 
-Tutor profiles and session requests use browser-local storage; the impact counters are shared and live, but booking requests are not. Students submit a request without choosing a time, and the tutor contacts them to arrange one. A student is counted once per owner based on their email address. The phone number is saved with the request for tutor contact.
+Tutor profiles (name, subject, curriculum, and PIN) and session requests use browser-local storage; the impact counters are shared and live, but booking requests are not. Students submit a request without choosing a time, and the tutor contacts them to arrange one. A student is counted once per owner based on their email address. The phone number is saved with the request for tutor contact.
 
 ```
 <!DOCTYPE html>
