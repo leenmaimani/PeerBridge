@@ -17,8 +17,20 @@ CREATE TABLE IF NOT EXISTS public.peerbridge_tutors (
   owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   name text NOT NULL,
   subject text NOT NULL,
+  curriculum text NOT NULL DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.peerbridge_tutors
+  ADD COLUMN IF NOT EXISTS curriculum text NOT NULL DEFAULT '';
+
+CREATE OR REPLACE VIEW public.peerbridge_public_tutors
+WITH (security_invoker = false) AS
+  SELECT id, name, subject, curriculum
+  FROM public.peerbridge_tutors;
+
+REVOKE ALL ON public.peerbridge_public_tutors FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.peerbridge_public_tutors TO anon, authenticated;
 
 CREATE TABLE IF NOT EXISTS public.peerbridge_helped_students (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
